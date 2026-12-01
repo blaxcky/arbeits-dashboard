@@ -13,6 +13,7 @@ import {
   ABSENCE_TYPE_LETTERS,
   absenceOpenDays,
   absencePlanAction,
+  flexAfterOpenDays,
   absenceRequestInfo,
   DEFAULT_REQUEST_LEAD_DAYS,
   defaultPlanningMonthStart,
@@ -128,7 +129,7 @@ export function absencePlanHero(summary: AbsencePlanSummary, dailyTargetMinutes:
   }
   if (summary.status === "done") return { title: "Alles verplant", value: daysLabel(0), detail: "am 31.12. verfällt nichts", tone: "done" };
   if (summary.status === "almost") {
-    return { title: "Fast geschafft", value: formatMinutes(summary.flexOverLimitAfterMinutes), detail: "Gleitzeit über der Grenze – ein Gleittag reicht", tone: "open" };
+    return { title: "Fast geschafft", value: formatMinutes(summary.flexOverLimitAfterMinutes), detail: `Gleitzeit über der Grenze – ein Gleittag reicht, danach ${formatMinutes(dailyTargetMinutes - summary.flexOverLimitAfterMinutes)} unter der Grenze`, tone: "open" };
   }
   const open = absenceOpenDays(summary, dailyTargetMinutes);
   const days = open.vacationDays + open.flexDays;
@@ -136,6 +137,24 @@ export function absencePlanHero(summary: AbsencePlanSummary, dailyTargetMinutes:
     return { title: "Bis 31.12. noch einplanen", value: formatMinutes(summary.openMinutes), detail: "Resturlaub – weniger als ein Tag", tone: "open" };
   }
   return { title: "Bis 31.12. noch einplanen", value: daysLabel(days), detail: openDayParts(open).join(" · "), tone: "open" };
+}
+
+export function flexSourceDetail(summary: AbsencePlanSummary, dailyTargetMinutes: number, flexLimitMinutes: number): string {
+  const parts: string[] = [];
+  if (summary.flexOverLimitAfterMinutes > 0) {
+    parts.push(`${formatMinutes(summary.flexOverLimitAfterMinutes)} über der Grenze`);
+    const after = flexAfterOpenDays(summary, dailyTargetMinutes, flexLimitMinutes);
+    if (after.flexDays > 0) {
+      parts.push(`mit ${after.flexDays === 1 ? "1 Gleittag" : `${after.flexDays} Gleittagen`} danach ${formatSignedMinutes(after.flexAfterMinutes)} (${formatMinutes(after.bufferMinutes)} unter der Grenze)`);
+    }
+  } else if (summary.flexPlannedDays + summary.flexRequestedDays > 0) {
+    parts.push(`Nach Planung ${formatSignedMinutes(summary.flexAfterMinutes)} · ${formatMinutes(summary.flexBelowLimitAfterMinutes)} unter der Grenze`);
+  } else {
+    parts.push(`${formatMinutes(summary.flexBelowLimitAfterMinutes)} unter der Grenze`);
+  }
+  parts.push(`Saldo ${formatSignedMinutes(summary.flexBalanceMinutes)}`);
+  if (summary.flexPlannedDays + summary.flexRequestedDays > 0) parts.push(planCounts(summary.flexPlannedDays, summary.flexRequestedDays));
+  return parts.join(" · ");
 }
 
 function planCounts(planned: number, requested: number): string {
@@ -437,10 +456,7 @@ export function AbsencePlanningView({ data, showToast }: { data: PlanningData; s
               </>
             )}
           </div>
-          <p>
-            {summary.flexOverLimitAfterMinutes > 0 ? `${formatMinutes(summary.flexOverLimitAfterMinutes)} über der Grenze` : `Grenze ${formatMinutes(planning.flexLimitMinutes)}`} · Saldo {formatSignedMinutes(planning.flexBalanceMinutes)}
-            {summary.flexPlannedDays + summary.flexRequestedDays > 0 ? ` · ${planCounts(summary.flexPlannedDays, summary.flexRequestedDays)}` : ""}
-          </p>
+          <p>{flexSourceDetail(summary, dailyTargetMinutes, planning.flexLimitMinutes)}</p>
         </article>
       </section>
 

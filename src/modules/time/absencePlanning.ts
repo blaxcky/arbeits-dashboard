@@ -204,6 +204,7 @@ export interface AbsencePlanSummary {
   flexAfterMinutes: number;
   flexOverLimitMinutes: number;
   flexOverLimitAfterMinutes: number;
+  flexBelowLimitAfterMinutes: number;
   neededMinutes: number;
   scheduledMinutes: number;
   coveredRequestedMinutes: number;
@@ -259,6 +260,7 @@ export function summarizeAbsencePlan(input: {
     flexAfterMinutes,
     flexOverLimitMinutes,
     flexOverLimitAfterMinutes,
+    flexBelowLimitAfterMinutes: Math.max(input.flexLimitMinutes - flexAfterMinutes, 0),
     neededMinutes,
     scheduledMinutes: counted.length * day,
     coveredRequestedMinutes: vacationRequestedCovered + flexRequestedCovered,
@@ -285,4 +287,17 @@ export function absenceOpenDays(summary: AbsencePlanSummary, dailyTargetMinutes:
     vacationRestMinutes: vacationOpenMinutes - vacationDays * dailyTargetMinutes,
     flexDays: Math.ceil(summary.flexOverLimitAfterMinutes / dailyTargetMinutes)
   };
+}
+
+export interface FlexAfterOpenDays {
+  flexDays: number;
+  flexAfterMinutes: number;
+  bufferMinutes: number;
+}
+
+// Balance and buffer below the limit once the still open flex days are taken as well.
+export function flexAfterOpenDays(summary: AbsencePlanSummary, dailyTargetMinutes: number, flexLimitMinutes: number): FlexAfterOpenDays {
+  const flexDays = absenceOpenDays(summary, dailyTargetMinutes).flexDays;
+  const flexAfterMinutes = summary.flexAfterMinutes - flexDays * Math.max(dailyTargetMinutes, 0);
+  return { flexDays, flexAfterMinutes, bufferMinutes: Math.max(flexLimitMinutes - flexAfterMinutes, 0) };
 }

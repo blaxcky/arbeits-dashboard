@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlannedAbsence } from "../../db/schema";
 import {
   absenceOpenDays,
+  flexAfterOpenDays,
   absencePlanAction,
   absenceRequestInfo,
   absencesDueForBooking,
@@ -127,6 +128,18 @@ describe("absence planning", () => {
     const summary = summarizeAbsencePlan({ absences: [], today: "2026-11-16", vacationRemainingMinutes: 1200, flexBalanceMinutes: 7200, flexLimitMinutes: 6000, dailyTargetMinutes: 480 });
     expect(absenceOpenDays(summary, 480)).toEqual({ vacationDays: 2, vacationRestMinutes: 240, flexDays: 3 });
     expect(absenceOpenDays(summary, 0)).toEqual({ vacationDays: 0, vacationRestMinutes: 0, flexDays: 0 });
+  });
+
+  it("shows the flex buffer below the limit after planned and still open flex days", () => {
+    const base = { today: "2026-11-16", vacationRemainingMinutes: 0, flexBalanceMinutes: 6300, flexLimitMinutes: 6000, dailyTargetMinutes: 480 };
+    const unplanned = summarizeAbsencePlan({ ...base, absences: [] });
+    expect(unplanned.flexBelowLimitAfterMinutes).toBe(0);
+    expect(flexAfterOpenDays(unplanned, 480, 6000)).toEqual({ flexDays: 1, flexAfterMinutes: 5820, bufferMinutes: 180 });
+
+    const planned = summarizeAbsencePlan({ ...base, absences: [absence("2026-12-21", "flex")] });
+    expect(planned.flexAfterMinutes).toBe(5820);
+    expect(planned.flexBelowLimitAfterMinutes).toBe(180);
+    expect(flexAfterOpenDays(planned, 480, 6000)).toEqual({ flexDays: 0, flexAfterMinutes: 5820, bufferMinutes: 180 });
   });
 
   it("marks the plan as done, almost done or overplanned", () => {
