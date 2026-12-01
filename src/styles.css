@@ -6070,6 +6070,71 @@ button.week-line:focus-visible {
   font-size: 0.82rem;
 }
 
+.flex-calculation {
+  display: grid;
+  gap: 5px;
+  margin: auto 0 0;
+  font-size: 0.86rem;
+}
+
+.flex-calculation > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.flex-calculation dt {
+  color: #5b6676;
+}
+
+.flex-calculation dd {
+  margin: 0;
+  font-family: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.flex-calculation .is-open dt,
+.flex-calculation .is-open dd {
+  color: #5c4214;
+}
+
+.flex-calculation .is-result {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid #cfd6df;
+}
+
+.flex-calculation .is-result dt {
+  color: inherit;
+  font-weight: 600;
+}
+
+.flex-calculation .is-result dd {
+  font-weight: 700;
+}
+
+.flex-calculation-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.flex-calculation-badge.is-done {
+  background: #e6f2ea;
+  color: #1f4a33;
+}
+
+.flex-calculation-badge.is-open {
+  background: #fbf1dc;
+  color: #5c4214;
+}
+
 .absence-layout {
   display: flex;
   flex-wrap: wrap;

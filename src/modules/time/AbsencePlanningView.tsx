@@ -139,22 +139,69 @@ export function absencePlanHero(summary: AbsencePlanSummary, dailyTargetMinutes:
   return { title: "Bis 31.12. noch einplanen", value: daysLabel(days), detail: openDayParts(open).join(" · "), tone: "open" };
 }
 
-export function flexSourceDetail(summary: AbsencePlanSummary, dailyTargetMinutes: number, flexLimitMinutes: number): string {
-  const parts: string[] = [];
-  if (summary.flexOverLimitAfterMinutes > 0) {
-    parts.push(`${formatMinutes(summary.flexOverLimitAfterMinutes)} über der Grenze`);
-    const after = flexAfterOpenDays(summary, dailyTargetMinutes, flexLimitMinutes);
-    if (after.flexDays > 0) {
-      parts.push(`mit ${after.flexDays === 1 ? "1 Gleittag" : `${after.flexDays} Gleittagen`} danach ${formatSignedMinutes(after.flexAfterMinutes)} (${formatMinutes(after.bufferMinutes)} unter der Grenze)`);
-    }
-  } else if (summary.flexPlannedDays + summary.flexRequestedDays > 0) {
-    parts.push(`Nach Planung ${formatSignedMinutes(summary.flexAfterMinutes)} · ${formatMinutes(summary.flexBelowLimitAfterMinutes)} unter der Grenze`);
-  } else {
-    parts.push(`${formatMinutes(summary.flexBelowLimitAfterMinutes)} unter der Grenze`);
+export interface FlexCalculationRow {
+  label: string;
+  minutes: number;
+  tone?: "open";
+}
+
+export interface FlexCalculation {
+  rows: FlexCalculationRow[];
+  result: { label: string; minutes: number } | null;
+  badge: { text: string; tone: "done" | "open" } | null;
+}
+
+function flexDaysLabel(days: number): string {
+  return days === 1 ? "1 Gleittag" : `${days} Gleittage`;
+}
+
+// The flex card as a small calculation: balance today, minus the planned and still open flex days, the result and the buffer to the limit.
+export function flexCalculation(summary: AbsencePlanSummary, dailyTargetMinutes: number, flexLimitMinutes: number): FlexCalculation {
+  const day = Math.max(dailyTargetMinutes, 0);
+  const rows: FlexCalculationRow[] = [{ label: "Saldo heute", minutes: summary.flexBalanceMinutes }];
+  if (summary.flexRequestedDays > 0) rows.push({ label: `${flexDaysLabel(summary.flexRequestedDays)} beantragt`, minutes: -summary.flexRequestedDays * day });
+  if (summary.flexPlannedDays > 0) rows.push({ label: `${flexDaysLabel(summary.flexPlannedDays)} geplant`, minutes: -summary.flexPlannedDays * day });
+  const after = flexAfterOpenDays(summary, dailyTargetMinutes, flexLimitMinutes);
+  if (after.flexDays > 0) rows.push({ label: `${flexDaysLabel(after.flexDays)} noch einplanen`, minutes: -after.flexDays * day, tone: "open" });
+  const result = rows.length > 1 ? { label: after.flexDays > 0 ? "Danach" : "Nach Planung", minutes: after.flexAfterMinutes } : null;
+  let badge: FlexCalculation["badge"] = null;
+  if (summary.status !== "flex-too-low") {
+    badge = summary.flexOverLimitAfterMinutes > 0
+      ? { text: `Noch ${formatMinutes(summary.flexOverLimitAfterMinutes)} über der Grenze`, tone: "open" }
+      : { text: `${formatMinutes(summary.flexBelowLimitAfterMinutes)} unter der Grenze`, tone: "done" };
   }
-  parts.push(`Saldo ${formatSignedMinutes(summary.flexBalanceMinutes)}`);
-  if (summary.flexPlannedDays + summary.flexRequestedDays > 0) parts.push(planCounts(summary.flexPlannedDays, summary.flexRequestedDays));
-  return parts.join(" · ");
+  return { rows, result, badge };
+}
+
+function formatDeltaMinutes(minutes: number): string {
+  return minutes < 0 ? `−${formatMinutes(-minutes)}` : formatSignedMinutes(minutes);
+}
+
+function FlexCalculationView({ calculation }: { calculation: FlexCalculation }) {
+  return (
+    <>
+      <dl className="flex-calculation">
+        {calculation.rows.map((row, index) => (
+          <div key={row.label} className={row.tone === "open" ? "is-open" : undefined}>
+            <dt>{row.label}</dt>
+            <dd>{index === 0 ? formatSignedMinutes(row.minutes) : formatDeltaMinutes(row.minutes)}</dd>
+          </div>
+        ))}
+        {calculation.result ? (
+          <div className="is-result">
+            <dt>{calculation.result.label}</dt>
+            <dd>{formatSignedMinutes(calculation.result.minutes)}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {calculation.badge ? (
+        <span className={`flex-calculation-badge is-${calculation.badge.tone}`}>
+          {calculation.badge.tone === "done" ? <Check size={14} weight="bold" aria-hidden="true" /> : <WarningCircle size={14} weight="bold" aria-hidden="true" />}
+          {calculation.badge.text}
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 function planCounts(planned: number, requested: number): string {
@@ -456,7 +503,7 @@ export function AbsencePlanningView({ data, showToast }: { data: PlanningData; s
               </>
             )}
           </div>
-          <p>{flexSourceDetail(summary, dailyTargetMinutes, planning.flexLimitMinutes)}</p>
+          <FlexCalculationView calculation={flexCalculation(summary, dailyTargetMinutes, planning.flexLimitMinutes)} />
         </article>
       </section>
 

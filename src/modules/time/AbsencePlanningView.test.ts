@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedAbsence } from "../../db/schema";
 import { summarizeAbsencePlan } from "./absencePlanning";
-import { absencePlanHero, compactAbsenceRange, dayAmountLabel, flexSourceDetail, requestStatusLabel } from "./AbsencePlanningView";
+import { absencePlanHero, compactAbsenceRange, dayAmountLabel, flexCalculation, requestStatusLabel } from "./AbsencePlanningView";
 
 function absence(date: string, type: PlannedAbsence["type"]): PlannedAbsence {
   return { id: `${type}-${date}`, date, type, status: "planned", createdAt: "", updatedAt: "" };
@@ -29,11 +29,26 @@ describe("absence plan hero", () => {
     expect(absencePlanHero(summarizeAbsencePlan({ ...base, absences: threeVacationDays, vacationRemainingMinutes: 960, flexBalanceMinutes: 6000 }), 480)).toMatchObject({ title: "Zu viel geplant", value: "1 Tag", tone: "danger" });
   });
 
-  it("shows the flex buffer below the limit in the flex card", () => {
-    const flexBase = { ...base, vacationRemainingMinutes: 0, flexBalanceMinutes: 6300 };
-    expect(flexSourceDetail(summarizeAbsencePlan({ ...flexBase, absences: [] }), 480, 6000)).toBe("5:00 h über der Grenze · mit 1 Gleittag danach +97:00 h (3:00 h unter der Grenze) · Saldo +105:00 h");
-    expect(flexSourceDetail(summarizeAbsencePlan({ ...flexBase, absences: [absence("2026-12-21", "flex")] }), 480, 6000)).toBe("Nach Planung +97:00 h · 3:00 h unter der Grenze · Saldo +105:00 h · 1 geplant");
-    expect(flexSourceDetail(summarizeAbsencePlan({ ...flexBase, flexBalanceMinutes: 5400, absences: [] }), 480, 6000)).toBe("10:00 h unter der Grenze · Saldo +90:00 h");
+  it("shows the flex card as a calculation with the buffer to the limit", () => {
+    const flexBase = { ...base, vacationRemainingMinutes: 0, flexBalanceMinutes: 6540 };
+    const planned = [absence("2026-12-21", "flex"), absence("2026-12-22", "flex"), absence("2026-12-23", "flex")];
+    expect(flexCalculation(summarizeAbsencePlan({ ...flexBase, absences: planned }), 480, 6000)).toEqual({
+      rows: [{ label: "Saldo heute", minutes: 6540 }, { label: "3 Gleittage geplant", minutes: -1440 }],
+      result: { label: "Nach Planung", minutes: 5100 },
+      badge: { text: "15:00 h unter der Grenze", tone: "done" }
+    });
+
+    expect(flexCalculation(summarizeAbsencePlan({ ...flexBase, flexBalanceMinutes: 6300, absences: [] }), 480, 6000)).toEqual({
+      rows: [{ label: "Saldo heute", minutes: 6300 }, { label: "1 Gleittag noch einplanen", minutes: -480, tone: "open" }],
+      result: { label: "Danach", minutes: 5820 },
+      badge: { text: "Noch 5:00 h über der Grenze", tone: "open" }
+    });
+
+    expect(flexCalculation(summarizeAbsencePlan({ ...flexBase, flexBalanceMinutes: 5400, absences: [] }), 480, 6000)).toEqual({
+      rows: [{ label: "Saldo heute", minutes: 5400 }],
+      result: null,
+      badge: { text: "10:00 h unter der Grenze", tone: "done" }
+    });
   });
 
   it("keeps a vacation remainder below one day out of the plannable days", () => {
