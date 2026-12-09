@@ -224,7 +224,7 @@ export function PlanBar({ requested, planned, total, label }: { requested: numbe
   );
 }
 
-export function AbsenceRequestAlert({ data, showToast }: { data: PlanningData; showToast: ShowToast }) {
+export function AbsenceRequestHint({ data, showToast }: { data: PlanningData; showToast: ShowToast }) {
   const planning = computeAbsencePlanning(data);
   const first = planning.due[0];
   if (!first) return null;
@@ -232,10 +232,8 @@ export function AbsenceRequestAlert({ data, showToast }: { data: PlanningData; s
   const urgent = info.state === "urgent";
   const more = planning.due.length - 1;
   const label = `${ABSENCE_TYPE_LABELS[group.type]} ${formatAbsenceRange(group)}`;
-  const timing = urgent
-    ? info.daysUntil === 0 ? "Der Tag ist heute." : `Nur noch ${daysLabel(info.daysUntil)} bis zum ersten Tag.`
-    : `Das Antragsfenster ist seit ${formatShortDayLabel(info.opensOn)} offen, noch ${daysLabel(info.daysUntil)} bis zum ersten Tag.`;
-  const moreText = more > 0 ? ` Dazu ${more} ${more === 1 ? "weiterer fälliger Antrag" : "weitere fällige Anträge"}.` : "";
+  const when = info.daysUntil === 0 ? "heute" : `noch ${daysLabel(info.daysUntil)}`;
+  const status = `${urgent ? "Dringend beantragen" : "Jetzt beantragen"} · ${when}${more > 0 ? ` · +${more} weitere` : ""}`;
 
   async function markRequested() {
     await data.setAbsenceStatus(group.ids, "requested");
@@ -243,16 +241,17 @@ export function AbsenceRequestAlert({ data, showToast }: { data: PlanningData; s
   }
 
   return (
-    <div className={`deadline-alert absence-alert${urgent ? " is-urgent" : ""}`} role="status">
-      <span className="deadline-alert-mark" aria-hidden="true"><BellRinging size={19} weight="bold" /></span>
-      <div className="absence-alert-copy">
-        <strong>{urgent ? `${label} – dringend beantragen` : `${label} jetzt beantragen`}</strong>
-        <p>{timing} Im System beim Chef beantragen und hier abhaken.{moreText}</p>
-      </div>
-      <div className="absence-alert-actions">
-        <Link className="link-button" to="/urlaub">Zur Planung</Link>
-        <button className="secondary-button" type="button" onClick={() => void markRequested()}>Im System beantragt</button>
-      </div>
+    <div className={`absence-hint${urgent ? " is-urgent" : ""}`} role="status">
+      <Link className="absence-hint-link" to="/urlaub" title="Zur Urlaubsplanung">
+        <span className="absence-hint-mark" aria-hidden="true"><BellRinging size={15} weight="bold" /></span>
+        <span className="absence-hint-copy">
+          <strong>{ABSENCE_TYPE_LABELS[group.type]} {compactAbsenceRange(group)}</strong>
+          <small>{status}</small>
+        </span>
+      </Link>
+      <button className="absence-hint-check" type="button" aria-label="Im System beantragt" title="Im System beantragt" onClick={() => void markRequested()}>
+        <Check size={15} weight="bold" />
+      </button>
     </div>
   );
 }

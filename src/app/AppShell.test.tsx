@@ -200,14 +200,17 @@ describe("vacation planning", () => {
     }
   });
 
-  it("reminds on every page to request a planned day and marks it as requested", () => {
+  it("reminds in the sidebar on every page to request a planned day and marks it as requested", () => {
     workData.plannedAbsences = [{ id: "a1", date: "2026-08-14", type: "vacation", status: "planned", createdAt: "", updatedAt: "" }];
     window.location.hash = "#/einstellungen";
     render(<App />);
 
-    const alert = screen.getByText("Urlaub Fr 14.08. – dringend beantragen").closest(".absence-alert") as HTMLElement;
-    expect(alert).toHaveTextContent("Nur noch 6 Tage bis zum ersten Tag.");
-    fireEvent.click(within(alert).getByRole("button", { name: "Im System beantragt" }));
+    const navigation = screen.getByRole("complementary", { name: "Hauptnavigation" });
+    const hint = within(navigation).getByText("Urlaub Fr 14.08.").closest(".absence-hint") as HTMLElement;
+    expect(hint).toHaveTextContent("Dringend beantragen · noch 6 Tage");
+    expect(within(hint).getByRole("link")).toHaveAttribute("href", "#/urlaub");
+    expect(screen.queryByText(/dringend beantragen$/)).not.toBeInTheDocument();
+    fireEvent.click(within(hint).getByRole("button", { name: "Im System beantragt" }));
     expect(workData.setAbsenceStatus).toHaveBeenCalledWith(["a1"], "requested");
     expect(screen.getByRole("link", { name: /Urlaub - Jahresplanung/ })).toHaveTextContent("1");
   });

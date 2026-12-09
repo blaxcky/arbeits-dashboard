@@ -104,7 +104,7 @@ import { findMunicipalityForAddress, municipalityQueryFromAddress, municipalityS
 import { APP_VERSION } from "../db/schema";
 import { useWorkData } from "./useWorkData";
 import { TodosView } from "../modules/todos/TodosView";
-import { AbsencePlanningView, AbsenceRequestAlert, absencePlanHeadline, computeAbsencePlanning, daysLabel, PlannedDayNotice, PlanBar } from "../modules/time/AbsencePlanningView";
+import { AbsencePlanningView, AbsenceRequestHint, absencePlanHeadline, computeAbsencePlanning, daysLabel, PlannedDayNotice, PlanBar } from "../modules/time/AbsencePlanningView";
 import { ABSENCE_TYPE_LABELS, ABSENCE_TYPE_LETTERS } from "../modules/time/absencePlanning";
 import {
   applyPointFormStatus,
@@ -224,6 +224,7 @@ function AppShell({ data, toasts, updateAvailable, updateServiceWorker, showToas
             </span>
           </Link>
           {isTodosView ? <button ref={sidebarCollapseRef} className="sidebar-toggle" type="button" aria-label="Dashboard-Navigation einklappen" aria-controls="dashboard-navigation" aria-expanded="true" title="Dashboard-Menü einklappen" onClick={() => setSidebarCollapsed(true)}><CaretDoubleLeft /></button> : null}
+          <AbsenceRequestHint data={data} showToast={showToast} />
         </div>
         <nav className="nav-list">
           {navItems.map((item) => (
@@ -266,11 +267,10 @@ function AppShell({ data, toasts, updateAvailable, updateServiceWorker, showToas
         </div>
       </aside>
       <main className="workspace">
-        {sidebarCollapsed ? <button ref={sidebarRevealRef} className="sidebar-reveal" type="button" aria-label="Dashboard-Navigation ausklappen" aria-controls="dashboard-navigation" aria-expanded="false" title="Dashboard-Menü ausklappen" onClick={() => setSidebarCollapsed(false)}><CaretDoubleRight /></button> : null}
+        {sidebarCollapsed ? <button ref={sidebarRevealRef} className="sidebar-reveal" type="button" aria-label={dueAbsenceCount > 0 ? `Dashboard-Navigation ausklappen, ${dueAbsenceCount} ${dueAbsenceCount === 1 ? "Antrag" : "Anträge"} fällig` : "Dashboard-Navigation ausklappen"} aria-controls="dashboard-navigation" aria-expanded="false" title="Dashboard-Menü ausklappen" onClick={() => setSidebarCollapsed(false)}><CaretDoubleRight />{dueAbsenceCount > 0 ? <span className="sidebar-reveal-dot" aria-hidden="true" /> : null}</button> : null}
         {updateAvailable ? <PwaUpdateNotice updateServiceWorker={updateServiceWorker} showToast={showToast} /> : null}
         {data.error ? <Notice tone="danger" title="Datenfehler" text={data.error} /> : null}
         <TripDeadlineAlert trips={data.trips} today={todayKey(data.clock)} />
-        <AbsenceRequestAlert data={data} showToast={showToast} />
         <Routes>
           <Route path="/" element={<Dashboard data={data} showToast={showToast} />} />
           <Route path="/urlaub" element={<AbsencePlanningView data={data} showToast={showToast} />} />

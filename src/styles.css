@@ -5845,50 +5845,106 @@ button.week-line:focus-visible {
   font-weight: 800;
 }
 
-.deadline-alert.absence-alert {
-  flex-wrap: wrap;
-  border-color: var(--accent);
+.absence-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid #cfe0e0;
+  border-radius: 8px;
   background: #eef6f6;
   color: #1d4447;
 }
 
-.absence-alert strong {
-  color: #1d4447;
-}
-
-.absence-alert .deadline-alert-mark {
-  background: var(--accent);
-}
-
-.deadline-alert.absence-alert.is-urgent {
-  border-color: #c39239;
+.absence-hint.is-urgent {
+  border-color: #e6cf9f;
   background: #fffaf0;
   color: #5c4214;
 }
 
-.absence-alert.is-urgent strong {
-  color: #5c4214;
+.absence-hint-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 2px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
 }
 
-.absence-alert.is-urgent .deadline-alert-mark {
+.absence-hint-link:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.absence-hint-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.absence-hint.is-urgent .absence-hint-mark {
   background: var(--warning);
 }
 
-.absence-alert-copy {
-  flex: 1 1 320px;
+.absence-hint-copy {
   min-width: 0;
+  display: grid;
+  gap: 1px;
+  line-height: 1.25;
 }
 
-.absence-alert-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+.absence-hint-copy strong {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.absence-alert-actions .link-button {
+.absence-hint-copy small {
+  font-size: 0.74rem;
+  opacity: 0.85;
+}
+
+.absence-hint-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
   color: inherit;
-  font-weight: 700;
+  background: transparent;
+  opacity: 0.7;
+  transition: opacity 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.absence-hint-check:hover,
+.absence-hint-check:focus-visible {
+  border-color: currentColor;
+  background: #fff;
+  opacity: 1;
+}
+
+.sidebar-reveal-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--warning);
 }
 
 .absence-plan-bar {
