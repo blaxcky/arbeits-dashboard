@@ -297,6 +297,19 @@ describe("backup service", () => {
     expect(exported.plannedAbsences).toEqual(data.plannedAbsences);
   });
 
+  it("accepts blocked days in planned absences", async () => {
+    const data = backupData();
+    const { dataUrl: _dataUrl, ...fileMetadata } = data.files[0];
+    const zip = new JSZip();
+    const blocked = { id: "absence-1", date: "2026-12-15", type: "blocked", status: "planned", createdAt: "x", updatedAt: "x" };
+    zip.file("manifest.json", JSON.stringify({ appName: "arbeits-dashboard", schemaVersion: "1.13.0", exportedAt: "2026-11-15T08:00:00.000Z", counts: {} }));
+    zip.file("data.json", JSON.stringify({ ...data, files: [{ ...fileMetadata, path: "files/file-1-screenshot.png" }], plannedAbsences: [blocked] }));
+    zip.file("files/file-1-screenshot.png", screenshotBytes);
+    const file = new File([await zip.generateAsync({ type: "uint8array" })], "backup.zip", { type: "application/zip" });
+
+    await expect(inspectBackup(file)).resolves.toMatchObject({ data: { plannedAbsences: [blocked] } });
+  });
+
   it("rejects planned absences with an unknown type", async () => {
     const data = backupData();
     const { dataUrl: _dataUrl, ...fileMetadata } = data.files[0];

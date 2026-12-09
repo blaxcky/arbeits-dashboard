@@ -6251,6 +6251,10 @@ button.week-line:focus-visible {
   background: #2e6648;
 }
 
+.absence-letter.is-blocked {
+  background: var(--danger);
+}
+
 .absence-months {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -6441,9 +6445,16 @@ button.week-line:focus-visible {
   color: #fff;
 }
 
+.absence-day.is-blocked {
+  border: 2px solid var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
 .absence-day.is-booked,
 .absence-day.is-past-day.is-vacation,
-.absence-day.is-past-day.is-flex {
+.absence-day.is-past-day.is-flex,
+.absence-day.is-past-day.is-blocked {
   opacity: 0.55;
 }
 
@@ -6507,6 +6518,11 @@ button.week-line:focus-visible {
   background: #4d7890;
   color: #fff;
   opacity: 0.55;
+}
+
+.absence-swatch.is-blocked {
+  background: var(--danger);
+  color: #fff;
 }
 
 .absence-swatch.is-holiday {
@@ -6698,6 +6714,12 @@ button.week-line:focus-visible {
   background: #f2f8f4;
 }
 
+.planned-day-notice.is-blocked {
+  border-style: solid;
+  border-color: var(--danger);
+  background: #fbf1f0;
+}
+
 .planned-day-notice.is-requested,
 .planned-day-notice.is-booked {
   border-style: solid;
@@ -6709,6 +6731,10 @@ button.week-line:focus-visible {
 
 .planned-day-notice.is-flex strong {
   color: #1f4a33;
+}
+
+.planned-day-notice.is-blocked strong {
+  color: var(--danger);
 }
 
 .planned-day-notice p {
@@ -6747,6 +6773,13 @@ button.week-line:focus-visible {
   border-color: #2e6648;
   background: #e7f2ea;
   color: #1f4a33;
+}
+
+.week-absence.is-blocked {
+  border-style: solid;
+  border-color: var(--danger);
+  background: #fbf1f0;
+  color: var(--danger);
 }
 
 .week-absence.is-requested,

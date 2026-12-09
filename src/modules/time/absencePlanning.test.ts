@@ -73,6 +73,25 @@ describe("absence planning", () => {
     expect(absencePlanAction(absence("2026-12-21", "vacation", "booked"), "flex")).toBe("locked");
   });
 
+  it("keeps blocked days free of leave in both directions", () => {
+    expect(absencePlanAction(undefined, "blocked")).toBe("create");
+    expect(absencePlanAction(absence("2026-12-15", "blocked"), "blocked")).toBe("remove");
+    expect(absencePlanAction(absence("2026-12-15", "blocked"), "vacation")).toBe("blocked");
+    expect(absencePlanAction(absence("2026-12-15", "blocked"), "flex")).toBe("blocked");
+    expect(absencePlanAction(absence("2026-12-21", "vacation", "requested"), "blocked")).toBe("occupied");
+    expect(absencePlanAction(absence("2026-12-21", "vacation", "booked"), "blocked")).toBe("locked");
+  });
+
+  it("never counts, groups, reminds or books blocked days", () => {
+    const withBlocked = [...plan, absence("2026-11-16", "blocked"), absence("2026-11-10", "blocked"), absence("2026-12-15", "blocked")];
+    expect(groupOpenAbsences(withBlocked, "2026-11-15")).toEqual(groupOpenAbsences(plan, "2026-11-15"));
+    expect(dueAbsenceRequests(withBlocked, "2026-11-15")).toEqual(dueAbsenceRequests(plan, "2026-11-15"));
+    expect(missedAbsences(withBlocked, "2026-11-15").map((item) => item.type)).not.toContain("blocked");
+    expect(absencesDueForBooking(withBlocked, "2026-12-31").map((item) => item.type)).not.toContain("blocked");
+    const input = { today: "2026-11-15", vacationRemainingMinutes: 3360, flexBalanceMinutes: 7050, flexLimitMinutes: 6000, dailyTargetMinutes: 480 };
+    expect(summarizeAbsencePlan({ ...input, absences: withBlocked })).toEqual(summarizeAbsencePlan({ ...input, absences: plan }));
+  });
+
   it("groups consecutive working days of the same type and status into one request", () => {
     const groups = groupOpenAbsences(plan, "2026-11-15");
     expect(groups.map((group) => [group.type, group.start, group.end, group.dates.length])).toEqual([

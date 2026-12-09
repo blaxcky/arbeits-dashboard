@@ -22,6 +22,12 @@ describe("absence calendar export", () => {
     ]);
   });
 
+  it("does not export blocked days to Outlook", () => {
+    const withBlocked = [...plan, absence("2026-12-15", "blocked"), absence("2026-12-24", "blocked")];
+    expect(absenceCalendarEvents(withBlocked, "2026-11-15")).toEqual(absenceCalendarEvents(plan, "2026-11-15"));
+    expect(buildAbsenceIcs(withBlocked, "2026-11-15")).not.toContain("Sperrtag");
+  });
+
   it("writes all-day out-of-office events Outlook can import", () => {
     const ics = buildAbsenceIcs(plan, "2026-11-15", new Date("2026-11-15T09:30:00.000Z"));
 

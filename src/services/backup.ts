@@ -333,7 +333,7 @@ function validatePlannedAbsence(value: unknown): void {
   if (!isObject(value)) throw new Error("Geplanter Urlaubstag ist ungültig.");
   requireString(value, "id", "Geplanter Urlaubstag: ID fehlt.");
   requireString(value, "date", "Geplanter Urlaubstag: Datum fehlt.");
-  if (value.type !== "vacation" && value.type !== "flex") throw new Error("Geplanter Urlaubstag: Art ist ungültig.");
+  if (value.type !== "vacation" && value.type !== "flex" && value.type !== "blocked") throw new Error("Geplanter Urlaubstag: Art ist ungültig.");
   if (value.status !== "planned" && value.status !== "requested" && value.status !== "booked") throw new Error("Geplanter Urlaubstag: Status ist ungültig.");
   requireString(value, "createdAt", "Geplanter Urlaubstag: Erstellt-Zeit fehlt.");
   requireString(value, "updatedAt", "Geplanter Urlaubstag: Aktualisiert-Zeit fehlt.");

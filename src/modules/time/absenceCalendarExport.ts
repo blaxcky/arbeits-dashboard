@@ -1,6 +1,6 @@
 import type { PlannedAbsence, PlannedAbsenceType } from "../../db/schema";
 import { addDays } from "../../lib/dates";
-import { ABSENCE_TYPE_LABELS, nextWorkday } from "./absencePlanning";
+import { ABSENCE_TYPE_LABELS, leaveAbsences, nextWorkday } from "./absencePlanning";
 
 export interface AbsenceCalendarEvent {
   type: PlannedAbsenceType;
@@ -11,7 +11,7 @@ export interface AbsenceCalendarEvent {
 }
 
 export function absenceCalendarEvents(absences: PlannedAbsence[], fromDate: string): AbsenceCalendarEvent[] {
-  const sorted = absences
+  const sorted = leaveAbsences(absences)
     .filter((absence) => absence.date >= fromDate)
     .sort((left, right) => left.date.localeCompare(right.date));
   const events: AbsenceCalendarEvent[] = [];

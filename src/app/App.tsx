@@ -4093,7 +4093,7 @@ function WeekTimeline({
                 <span className="week-col-lane week-lane week-lane-absence">
                   <span className={`week-absence is-${absence.type} is-${absence.status}`}>
                     <span className={`absence-letter is-${absence.type}`} aria-hidden="true">{ABSENCE_TYPE_LETTERS[absence.type]}</span>
-                    {ABSENCE_TYPE_LABELS[absence.type]} {absence.status === "booked" ? "gebucht" : absence.status === "requested" ? "beantragt" : "geplant"}
+                    {absence.type === "blocked" ? "Sperrtag – kein Urlaub" : `${ABSENCE_TYPE_LABELS[absence.type]} ${absence.status === "booked" ? "gebucht" : absence.status === "requested" ? "beantragt" : "geplant"}`}
                   </span>
                 </span>
               ) : (

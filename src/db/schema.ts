@@ -66,7 +66,7 @@ export interface FlexCorrection {
   createdAt: string;
 }
 
-export type PlannedAbsenceType = "vacation" | "flex";
+export type PlannedAbsenceType = "vacation" | "flex" | "blocked";
 export type PlannedAbsenceStatus = "planned" | "requested" | "booked";
 
 export interface PlannedAbsence {

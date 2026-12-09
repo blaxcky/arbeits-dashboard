@@ -651,6 +651,8 @@ export async function setPlannedAbsence(date: string, type: PlannedAbsenceType):
   return db.transaction("rw", db.plannedAbsences, async () => {
     const existing = await db.plannedAbsences.where("date").equals(date).first();
     if (existing?.status === "booked") return existing;
+    // Leave and blocked days never replace each other: the existing entry has to be removed first.
+    if (existing && (existing.type === "blocked") !== (type === "blocked")) return existing;
     const now = new Date().toISOString();
     const absence: PlannedAbsence = {
       id: existing?.id ?? crypto.randomUUID(),
@@ -675,7 +677,7 @@ export async function setPlannedAbsenceStatus(ids: string[], status: Exclude<Pla
   await db.transaction("rw", db.plannedAbsences, async () => {
     for (const id of ids) {
       const existing = await db.plannedAbsences.get(id);
-      if (existing && existing.status !== "booked") await db.plannedAbsences.put({ ...existing, status, updatedAt: now });
+      if (existing && existing.status !== "booked" && existing.type !== "blocked") await db.plannedAbsences.put({ ...existing, status, updatedAt: now });
     }
   });
 }
@@ -683,7 +685,7 @@ export async function setPlannedAbsenceStatus(ids: string[], status: Exclude<Pla
 export async function bookPlannedAbsences(ids: string[], today: string): Promise<PlannedAbsence[]> {
   return db.transaction("rw", [db.settings, db.vacationSummary, db.appMeta, db.timeEntries, db.flexCorrections, db.plannedAbsences], async () => {
     const absences = (await db.plannedAbsences.bulkGet(ids))
-      .filter((absence): absence is PlannedAbsence => Boolean(absence) && absence?.status !== "booked")
+      .filter((absence): absence is PlannedAbsence => Boolean(absence) && absence?.status !== "booked" && absence?.type !== "blocked")
       .sort((left, right) => left.date.localeCompare(right.date));
     if (absences.length === 0) return [];
     let settings = await ensureDefaults();

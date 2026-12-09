@@ -7,13 +7,25 @@ export const MINIMUM_FLEX_BALANCE_MINUTES = -600;
 
 export const ABSENCE_TYPE_LABELS: Record<PlannedAbsenceType, string> = {
   vacation: "Urlaub",
-  flex: "Gleittag"
+  flex: "Gleittag",
+  blocked: "Sperrtag"
 };
 
 export const ABSENCE_TYPE_LETTERS: Record<PlannedAbsenceType, string> = {
   vacation: "U",
-  flex: "G"
+  flex: "G",
+  blocked: "S"
 };
+
+// A blocked day only marks a date where no leave is possible (e.g. a team meeting).
+// It is never requested, booked, counted or exported.
+export function isBlockedDay(absence: Pick<PlannedAbsence, "type">): boolean {
+  return absence.type === "blocked";
+}
+
+export function leaveAbsences(absences: PlannedAbsence[]): PlannedAbsence[] {
+  return absences.filter((absence) => !isBlockedDay(absence));
+}
 
 const holidayCache = new Map<number, Map<string, string>>();
 
@@ -114,11 +126,13 @@ export function planningMonths(year: number): PlanningMonth[] {
   return months;
 }
 
-export type AbsencePlanAction = "create" | "remove" | "change-type" | "locked";
+export type AbsencePlanAction = "create" | "remove" | "change-type" | "locked" | "blocked" | "occupied";
 
 export function absencePlanAction(existing: PlannedAbsence | undefined, type: PlannedAbsenceType): AbsencePlanAction {
   if (!existing) return "create";
+  if (isBlockedDay(existing)) return type === "blocked" ? "remove" : "blocked";
   if (existing.status === "booked") return "locked";
+  if (type === "blocked") return "occupied";
   return existing.type === type ? "remove" : "change-type";
 }
 
@@ -132,7 +146,7 @@ export interface AbsenceRequestGroup {
 }
 
 export function groupOpenAbsences(absences: PlannedAbsence[], fromDate?: string): AbsenceRequestGroup[] {
-  const open = absences
+  const open = leaveAbsences(absences)
     .filter((absence) => absence.status !== "booked" && (!fromDate || absence.date >= fromDate))
     .sort((left, right) => left.date.localeCompare(right.date));
   const groups: AbsenceRequestGroup[] = [];
@@ -180,13 +194,13 @@ export function dueAbsenceRequests(absences: PlannedAbsence[], today: string, le
 }
 
 export function missedAbsences(absences: PlannedAbsence[], today: string): PlannedAbsence[] {
-  return absences
+  return leaveAbsences(absences)
     .filter((absence) => absence.status === "planned" && absence.date < today)
     .sort((left, right) => left.date.localeCompare(right.date));
 }
 
 export function absencesDueForBooking(absences: PlannedAbsence[], today: string): PlannedAbsence[] {
-  return absences
+  return leaveAbsences(absences)
     .filter((absence) => absence.status === "requested" && absence.date <= today)
     .sort((left, right) => left.date.localeCompare(right.date));
 }
@@ -222,7 +236,7 @@ export function summarizeAbsencePlan(input: {
   dailyTargetMinutes: number;
 }): AbsencePlanSummary {
   const yearEnd = `${input.today.slice(0, 4)}-12-31`;
-  const counted = input.absences.filter((absence) => absence.status !== "booked" && absence.date >= input.today && absence.date <= yearEnd);
+  const counted = leaveAbsences(input.absences).filter((absence) => absence.status !== "booked" && absence.date >= input.today && absence.date <= yearEnd);
   const count = (type: PlannedAbsenceType, status: "planned" | "requested") => counted.filter((absence) => absence.type === type && absence.status === status).length;
   const vacationRequestedDays = count("vacation", "requested");
   const vacationPlannedDays = count("vacation", "planned");

@@ -298,6 +298,17 @@ function requestCopy(group: AbsenceRequestGroup, info: AbsenceRequestInfo, leadD
 export function PlannedDayNotice({ data, absence, showToast }: { data: PlanningData; absence: PlannedAbsence; showToast: ShowToast }) {
   const planning = computeAbsencePlanning(data);
   const label = ABSENCE_TYPE_LABELS[absence.type];
+  if (absence.type === "blocked") {
+    return (
+      <div className="planned-day-notice is-blocked">
+        <strong>Sperrtag</strong>
+        <p>An diesem Tag ist kein Urlaub möglich.</p>
+        <div className="planned-day-notice-actions">
+          <button className="link-button" type="button" onClick={() => void data.removePlannedAbsence(absence.id).then(() => showToast("Sperrtag aufgehoben."))}>Sperre aufheben</button>
+        </div>
+      </div>
+    );
+  }
   if (absence.status === "booked") {
     return (
       <div className={`planned-day-notice is-${absence.type} is-booked`}>
@@ -397,6 +408,14 @@ export function AbsencePlanningView({ data, showToast }: { data: PlanningData; s
     const action = absencePlanAction(existing, mode);
     if (action === "locked") {
       showToast("Bereits gebucht – Änderungen bitte über die Einstellungen.");
+      return;
+    }
+    if (action === "blocked") {
+      showToast("Sperrtag – an diesem Tag ist kein Urlaub möglich.");
+      return;
+    }
+    if (action === "occupied" && existing) {
+      showToast(`Hier ist schon ${ABSENCE_TYPE_LABELS[existing.type]} eingetragen – erst entfernen, dann sperren.`);
       return;
     }
     if (action === "remove" && existing) {
@@ -511,7 +530,7 @@ export function AbsencePlanningView({ data, showToast }: { data: PlanningData; s
           <div className="absence-calendar-toolbar">
             <span id="absence-calendar-title" className="section-label">Kalender {year}</span>
             <div className="trip-tabs absence-mode" role="group" aria-label="Eintragen als">
-              {(["vacation", "flex"] as PlannedAbsenceType[]).map((type) => (
+              {(["vacation", "flex", "blocked"] as PlannedAbsenceType[]).map((type) => (
                 <button key={type} type="button" aria-pressed={mode === type} onClick={() => setMode(type)}>
                   <span className={`absence-letter is-${type}`} aria-hidden="true">{ABSENCE_TYPE_LETTERS[type]}</span>
                   {ABSENCE_TYPE_LABELS[type]}
@@ -549,6 +568,7 @@ export function AbsencePlanningView({ data, showToast }: { data: PlanningData; s
             <span><i className="absence-swatch is-flex" aria-hidden="true">G</i>Gleittag geplant</span>
             <span><i className="absence-swatch is-flex is-requested" aria-hidden="true">G✓</i>Gleittag beantragt</span>
             <span><i className="absence-swatch is-booked" aria-hidden="true">U</i>gebucht</span>
+            <span><i className="absence-swatch is-blocked" aria-hidden="true">S</i>Sperrtag</span>
             <span><i className="absence-swatch is-holiday" aria-hidden="true">FT</i>Feiertag</span>
           </div>
         </section>
@@ -651,7 +671,12 @@ function CalendarDay({ date, today, absence, mode, onToggle }: { date: string; t
   let label = formatShortDayLabel(date);
   let disabled = false;
 
-  if (absence) {
+  if (absence?.type === "blocked") {
+    classes.push("is-blocked");
+    tag = ABSENCE_TYPE_LETTERS.blocked;
+    label += mode === "blocked" ? ": Sperrtag, Sperre aufheben" : ": Sperrtag, kein Urlaub möglich";
+    disabled = past;
+  } else if (absence) {
     classes.push(`is-${absence.type}`, `is-${absence.status}`);
     tag = ABSENCE_TYPE_LETTERS[absence.type] + (absence.status === "requested" ? "✓" : "");
     label += `: ${ABSENCE_TYPE_LABELS[absence.type]} ${absence.status === "booked" ? "gebucht" : absence.status === "requested" ? "beantragt" : "geplant"}`;
@@ -670,7 +695,7 @@ function CalendarDay({ date, today, absence, mode, onToggle }: { date: string; t
     label += ": vergangen";
     disabled = true;
   } else {
-    label += `: frei, als ${ABSENCE_TYPE_LABELS[mode]} planen`;
+    label += mode === "blocked" ? ": frei, als Sperrtag markieren" : `: frei, als ${ABSENCE_TYPE_LABELS[mode]} planen`;
   }
   if (past) classes.push("is-past-day");
   if (isToday) {
@@ -691,7 +716,8 @@ const MODE_STORAGE_KEY = "absence-plan-mode";
 
 function readStoredMode(): PlannedAbsenceType {
   try {
-    return window.localStorage.getItem(MODE_STORAGE_KEY) === "flex" ? "flex" : "vacation";
+    const stored = window.localStorage.getItem(MODE_STORAGE_KEY);
+    return stored === "flex" || stored === "blocked" ? stored : "vacation";
   } catch {
     return "vacation";
   }
