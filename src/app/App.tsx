@@ -104,7 +104,7 @@ import { findMunicipalityForAddress, municipalityQueryFromAddress, municipalityS
 import { APP_VERSION } from "../db/schema";
 import { useWorkData } from "./useWorkData";
 import { TodosView } from "../modules/todos/TodosView";
-import { AbsencePlanningView, AbsenceRequestHint, absencePlanHeadline, computeAbsencePlanning, daysLabel, PlannedDayNotice, PlanBar } from "../modules/time/AbsencePlanningView";
+import { AbsencePlanningView, AbsenceRequestHint, absencePlanHeadline, computeAbsencePlanning, PlannedDayNotice, PlanBar } from "../modules/time/AbsencePlanningView";
 import { ABSENCE_TYPE_LABELS, ABSENCE_TYPE_LETTERS } from "../modules/time/absencePlanning";
 import {
   applyPointFormStatus,
@@ -366,8 +366,6 @@ function Dashboard({ data, showToast }: { data: WorkData; showToast: ShowToast }
   const absencePlanning = computeAbsencePlanning(data);
   const absenceSummary = absencePlanning.summary;
   const selectedAbsence = absencePlanning.byDate.get(selectedDate);
-  const plannedFlexDays = absenceSummary.flexRequestedDays + absenceSummary.flexPlannedDays;
-  const plannedVacationDays = absenceSummary.vacationRequestedDays + absenceSummary.vacationPlannedDays;
   const absenceHeadline = absencePlanHeadline(absenceSummary, dailyTargetMinutes);
   const endTimeError = timeErrors.endTime ?? (selectedEntryMissingEnd ? "Dienstende fehlt. Bitte nachtragen." : undefined);
 
@@ -467,7 +465,6 @@ function Dashboard({ data, showToast }: { data: WorkData; showToast: ShowToast }
   const isToday = selectedDate === currentDate;
   const nowMinutes = data.clock.getHours() * 60 + data.clock.getMinutes();
   const vacationRemainingMinutes = vacation?.remainingMinutes ?? 0;
-  const flexOverLimitMinutes = Math.max(flex - flexLimitMinutes, 0);
   const preferredStartTime = settings?.preferredWorkStartTime ?? null;
   const startPreview = !day.hasStart && preferredStartTime
     ? { startTime: preferredStartTime, endTime: calculateDay({ ...previewEntry, startTime: preferredStartTime, endTime: undefined }, data.clock).targetEndTime ?? null }
@@ -513,13 +510,7 @@ function Dashboard({ data, showToast }: { data: WorkData; showToast: ShowToast }
             overflow: flexLimitMinutes > 0 && flex > flexLimitMinutes ? (flex - flexLimitMinutes) / flexLimitMinutes : 0,
             tone: flex > flexLimitMinutes ? "warning" : "default"
           }}
-        >
-          {plannedFlexDays > 0 ? (
-            <p className={`absence-metric-note${absenceSummary.status === "flex-too-low" ? " is-danger" : ""}`}>
-              {plannedFlexDays === 1 ? "1 Gleittag" : `${plannedFlexDays} Gleittage`} geplant · danach <b>{formatSignedMinutes(absenceSummary.flexAfterMinutes)}</b>
-            </p>
-          ) : null}
-        </Metric>
+        />
         <Metric
           title="Resturlaub"
           value={vacation ? formatWholeDays(vacation.remainingMinutes, dailyTargetMinutes) : "0 Tage"}
@@ -553,22 +544,12 @@ function Dashboard({ data, showToast }: { data: WorkData; showToast: ShowToast }
             setVacationEditError(undefined);
           }}
           progress={{ value: vacationEntitlementMinutes > 0 ? vacationRemainingMinutes / vacationEntitlementMinutes : 0, tone: "vacation" }}
-        >
-          {plannedVacationDays > 0 ? (
-            <p className={`absence-metric-note${absenceSummary.vacationAfterMinutes < 0 ? " is-danger" : ""}`}>
-              {daysLabel(plannedVacationDays)} geplant · danach <b>{absenceSummary.vacationAfterMinutes >= 0 ? `${daysLabel(Math.round(absenceSummary.vacationAfterMinutes / dailyTargetMinutes))} übrig` : `${daysLabel(Math.round(-absenceSummary.vacationAfterMinutes / dailyTargetMinutes))} zu viel`}</b>
-            </p>
-          ) : null}
-        </Metric>
+        />
         <Metric
           title="Dieses Jahr verbrauchen"
           value={formatDays(requiredConsumption, dailyTargetMinutes)}
-          detail={consumptionDetail(vacationRemainingMinutes, flexOverLimitMinutes, dailyTargetMinutes)}
           progressBar={<PlanBar requested={absenceSummary.coveredRequestedMinutes} planned={absenceSummary.coveredPlannedMinutes} total={absenceSummary.neededMinutes} label={absenceHeadline.text} />}
         >
-          <p className="absence-metric-note">
-            {daysLabel(Math.round(absenceSummary.scheduledMinutes / dailyTargetMinutes))} geplant · <b>{formatDays(absenceSummary.openMinutes, dailyTargetMinutes)} offen</b>
-          </p>
           <Link className="metric-footer-link" to="/urlaub">
             <span>Jahresplanung</span>
             <ArrowRight size={15} weight="bold" aria-hidden="true" />
@@ -653,16 +634,6 @@ function Dashboard({ data, showToast }: { data: WorkData; showToast: ShowToast }
   );
 }
 
-export function consumptionDetail(vacationRemainingMinutes: number, flexOverLimitMinutes: number, dailyTargetMinutes: number): string {
-  const formatPart = (minutes: number) => {
-    const days = minutes / dailyTargetMinutes;
-    return Number.isInteger(days) ? daysLabel(days) : formatDays(minutes, dailyTargetMinutes);
-  };
-  const parts: string[] = [];
-  if (vacationRemainingMinutes > 0) parts.push(`${formatPart(vacationRemainingMinutes)} Urlaub`);
-  if (flexOverLimitMinutes > 0) parts.push(`${formatMinutes(flexOverLimitMinutes)} Gleitzeit`);
-  return parts.length ? parts.join(" + ") : "Nichts mehr offen";
-}
 
 function SettingsView({ data, showToast }: { data: WorkData; showToast: ShowToast }) {
   const settings = data.settings;
@@ -4292,7 +4263,7 @@ type MetricProgress = {
   tone?: "default" | "warning" | "vacation";
 };
 
-function Metric({ title, value, detail, editableDetail, onDetailDoubleClick, icon, action, tone = "default", progress, progressBar, children }: { title: string; value: string; detail: string; editableDetail?: React.ReactNode; onDetailDoubleClick?: () => void; icon?: React.ReactNode; action?: React.ReactNode; tone?: "default" | "warning" | "danger"; progress?: MetricProgress; progressBar?: React.ReactNode; children?: React.ReactNode }) {
+function Metric({ title, value, detail, editableDetail, onDetailDoubleClick, icon, action, tone = "default", progress, progressBar, children }: { title: string; value: string; detail?: string; editableDetail?: React.ReactNode; onDetailDoubleClick?: () => void; icon?: React.ReactNode; action?: React.ReactNode; tone?: "default" | "warning" | "danger"; progress?: MetricProgress; progressBar?: React.ReactNode; children?: React.ReactNode }) {
   const progressValue = progress ? clampProgress(progress.value) : 0;
   const overflowValue = progress?.overflow ? clampProgress(progress.overflow) : 0;
 
@@ -4310,10 +4281,12 @@ function Metric({ title, value, detail, editableDetail, onDetailDoubleClick, ico
       ) : progressBar ? (
         <div className="metric-progress metric-progress-plan">{progressBar}</div>
       ) : null}
-      <div className="metric-footer">
-        <p onDoubleClick={onDetailDoubleClick} className={onDetailDoubleClick ? "metric-editable-detail" : undefined}>{editableDetail ?? detail}</p>
-        {action}
-      </div>
+      {detail !== undefined || editableDetail || action ? (
+        <div className="metric-footer">
+          <p onDoubleClick={onDetailDoubleClick} className={onDetailDoubleClick ? "metric-editable-detail" : undefined}>{editableDetail ?? detail}</p>
+          {action}
+        </div>
+      ) : null}
       {children}
     </article>
   );
