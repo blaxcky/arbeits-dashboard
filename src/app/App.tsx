@@ -3502,6 +3502,21 @@ function TripsYearView({ data, showToast }: { data: WorkData; showToast: ShowToa
               <dl className="detail-list">
                 <div><dt>Offene Anzahl</dt><dd>{summary.openCount}</dd></div>
                 <div><dt>Offener Gesamtbetrag</dt><dd>{formatEuroCents(summary.openTotalCents)}</dd></div>
+                <div
+                  className={`year-reconcile ${summary.payoutReconciliationCents === 0 ? "is-ok" : "is-diff"}`}
+                  title={summary.payoutReconciliationCents === 0
+                    ? "Offen nach Überweisung entspricht dem offenen Gesamtbetrag."
+                    : `Offen nach Überweisung ${formatEuroCents(summary.remainingPayoutCents)} − offener Gesamtbetrag ${formatEuroCents(summary.openTotalCents)} = ${formatEuroCents(summary.payoutReconciliationCents)} ${summary.payoutReconciliationCents > 0 ? "noch nicht überwiesen oder gestrichen" : "mehr überwiesen"}`}
+                >
+                  <dt>Abgleich mit Überweisungen</dt>
+                  <dd>
+                    {summary.payoutReconciliationCents === 0 ? (
+                      <><Check size={15} weight="bold" aria-hidden="true" />stimmt</>
+                    ) : (
+                      <><X size={15} weight="bold" aria-hidden="true" />Differenz {formatEuroCents(summary.payoutReconciliationCents)}</>
+                    )}
+                  </dd>
+                </div>
                 <div className={oldestOpenLate ? "year-oldest-late" : undefined}>
                   <dt>Älteste offene Reise</dt>
                   <dd>

@@ -204,6 +204,7 @@ export function summarizeTripsByYear(trips: Trip[], year: number, payments: Trav
   const yearBreakdowns = calculatePublicTransportYearBreakdown(yearTrips, year, publicTransportTaxFreeYearLimitCents);
   const paidCents = payments.filter((payment) => payment.year === year).reduce((sum, payment) => sum + Math.max(payment.amountCents, 0), 0);
   const totalCents = yearTrips.reduce((sum, trip) => sum + calculateTripTotalCents(trip), 0);
+  const openTotalCents = yearTrips.filter((trip) => !trip.done).reduce((sum, trip) => sum + calculateTripTotalCents(trip), 0);
   return {
     year,
     count: yearTrips.length,
@@ -219,7 +220,9 @@ export function summarizeTripsByYear(trips: Trip[], year: number, payments: Trav
     otherCostsDifferentialCents: yearTrips.reduce((sum, trip) => sum + calculateOtherCostsDifferentialCents(trip), 0),
     differentialCents: yearTrips.reduce((sum, trip) => sum + calculateTripDifferentialCents(trip, yearBreakdowns.get(trip.id)?.transportDifferentialCents), 0),
     openCount: yearTrips.filter((trip) => !trip.done).length,
-    openTotalCents: yearTrips.filter((trip) => !trip.done).reduce((sum, trip) => sum + calculateTripTotalCents(trip), 0),
+    openTotalCents,
+    // Erledigte Reisen minus Überweisungen: > 0 noch nicht überwiesen oder gestrichen, < 0 überzahlt.
+    payoutReconciliationCents: totalCents - paidCents - openTotalCents,
     openTransportDifferentialCents: yearTrips.filter((trip) => !trip.done).reduce((sum, trip) => sum + (yearBreakdowns.get(trip.id)?.transportDifferentialCents ?? calculateTransportDifferentialCents(trip)), 0),
     openOtherCostsDifferentialCents: yearTrips.filter((trip) => !trip.done).reduce((sum, trip) => sum + calculateOtherCostsDifferentialCents(trip), 0),
     openPerDiemDifferentialCents: yearTrips.filter((trip) => !trip.done).reduce((sum, trip) => sum + calculatePerDiemDifferentialCents(trip.durationMinutes, trip.perDiemCents, employerReimbursesCosts(trip)), 0),

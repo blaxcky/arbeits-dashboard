@@ -4760,6 +4760,22 @@ button.week-line:focus-visible {
   font-weight: 700;
 }
 
+.year-reconcile dd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.year-reconcile.is-ok dd {
+  color: #2f6f73;
+}
+
+.year-reconcile.is-diff dd {
+  color: #9a6a12;
+}
+
 .year-open-trips .detail-list .year-oldest-late {
   margin: 4px -10px 0;
   padding: 10px;

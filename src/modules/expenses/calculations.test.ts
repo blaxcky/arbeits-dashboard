@@ -214,6 +214,18 @@ describe("expense calculations", () => {
     expect(remainingTransportSubsidyYearLimitCents(summary.transportSubsidyCents)).toBe(0);
   });
 
+  it("reconciles payments against done trips", () => {
+    const doneTrip = { ...baseTrip, id: "done", done: true };
+    const openTrip = { ...baseTrip, id: "open" };
+    const doneTotal = calculateTripTotalCents(doneTrip);
+    const withPaid = (amountCents: number) => summarizeTripsByYear([doneTrip, openTrip], 2026, [{ ...basePayment, amountCents }]);
+
+    expect(withPaid(doneTotal).payoutReconciliationCents).toBe(0);
+    expect(withPaid(doneTotal - 300).payoutReconciliationCents).toBe(300);
+    expect(withPaid(doneTotal + 200).payoutReconciliationCents).toBe(-200);
+    expect(withPaid(doneTotal - 300).remainingPayoutCents - withPaid(doneTotal - 300).openTotalCents).toBe(300);
+  });
+
   it("treats an empty public transport tax-free yearly limit as zero", () => {
     const trip = { ...baseTrip, transportType: "oeffi-zuschuss" as const, oneWayKilometers: 60, ticketPriceCents: 500 };
     const breakdown = calculatePublicTransportYearBreakdown([trip], 2026).get(trip.id);
